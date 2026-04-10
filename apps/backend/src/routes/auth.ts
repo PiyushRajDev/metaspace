@@ -34,6 +34,6 @@ authRouter.get('/google/callback',
   passport.authenticate('google', { session: false, failureRedirect: `${config.CLIENT_URL}/login?error=oauth` }),
   (req, res) => {
     const result = req.user as { token: string }
-    res.redirect(`${config.CLIENT_URL}/auth/callback?token=${result.token}`)
+    res.redirect(`${config.CLIENT_URL}/auth/callback#token=${result.token}`)
   }
 )

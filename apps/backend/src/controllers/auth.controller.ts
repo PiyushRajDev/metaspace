@@ -10,8 +10,9 @@ export async function register(req: Request, res: Response) {
     const result = await authService.register(parsed.data)
     res.status(201).json(result)
   } catch (err: unknown) {
-    const e = err as { status?: number; message: string }
-    res.status(e.status || 500).json({ error: e.message })
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    const status = (err as { status?: number }).status ?? 500
+    res.status(status).json({ error: message })
   }
 }
 
@@ -22,14 +23,16 @@ export async function login(req: Request, res: Response) {
     const result = await authService.login(parsed.data)
     res.status(200).json(result)
   } catch (err: unknown) {
-    const e = err as { status?: number; message: string }
-    res.status(e.status || 500).json({ error: e.message })
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    const status = (err as { status?: number }).status ?? 500
+    res.status(status).json({ error: message })
   }
 }
 
 export async function getMe(req: AuthRequest, res: Response) {
+  if (!req.userId) return res.status(401).json({ error: 'Unauthorized' })
   try {
-    const user = await authService.getMe(req.userId!)
+    const user = await authService.getMe(req.userId)
     res.json(user)
   } catch {
     res.status(404).json({ error: 'User not found' })
