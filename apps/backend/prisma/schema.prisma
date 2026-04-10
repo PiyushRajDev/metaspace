@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String?
+  googleId     String?  @unique
+  avatarSeed   String   @default(cuid())
+  createdAt    DateTime @default(now())
+
+  spaces      Space[]       @relation("owner")
+  memberships SpaceMember[]
+}
+
+model Space {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  owner     User     @relation("owner", fields: [ownerId], references: [id])
+  width     Int      @default(40)
+  height    Int      @default(30)
+  thumbnail String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  elements MapElement[]
+  members  SpaceMember[]
+}
+
+model MapElement {
+  id       String  @id @default(cuid())
+  spaceId  String
+  space    Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  type     String
+  x        Int
+  y        Int
+  width    Int     @default(1)
+  height   Int     @default(1)
+  metadata Json?
+}
+
+model SpaceMember {
+  userId   String
+  spaceId  String
+  role     Role     @default(MEMBER)
+  joinedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  space Space @relation(fields: [spaceId], references: [id])
+
+  @@id([userId, spaceId])
+}
+
+enum Role {
+  OWNER
+  MEMBER
+}
