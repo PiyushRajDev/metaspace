@@ -5,7 +5,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@metaspace/shared": "*",
@@ -35,7 +36,7 @@
     "supertest": "^7.0.0",
     "ts-jest": "^29.1.4",
     "ts-node": "^10.9.2",
-    "tsx": "^4.11.0",
+    "tsx": "^4.21.0",
     "typescript": "^5.4.0"
   }
 }
