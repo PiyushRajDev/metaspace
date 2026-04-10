@@ -10,8 +10,11 @@
       "persistent": true
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "outputs": []
     },
-    "lint": {}
+    "lint": {
+      "outputs": []
+    }
   }
 }
