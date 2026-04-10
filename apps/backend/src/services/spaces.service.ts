@@ -37,13 +37,15 @@ export async function getSpaceBySlug(slug: string) {
 }
 
 export async function deleteSpace(id: string, userId: string) {
-  const space = await prisma.space.findUniqueOrThrow({ where: { id } })
+  const space = await prisma.space.findUnique({ where: { id } })
+  if (!space) throw Object.assign(new Error('Space not found'), { status: 404 })
   if (space.ownerId !== userId) throw Object.assign(new Error('Forbidden'), { status: 403 })
   await prisma.space.delete({ where: { id } })
 }
 
 export async function saveElements(spaceId: string, userId: string, elements: MapElementInput[]) {
-  const space = await prisma.space.findUniqueOrThrow({ where: { id: spaceId } })
+  const space = await prisma.space.findUnique({ where: { id: spaceId } })
+  if (!space) throw Object.assign(new Error('Space not found'), { status: 404 })
   if (space.ownerId !== userId) throw Object.assign(new Error('Forbidden'), { status: 403 })
   await prisma.mapElement.deleteMany({ where: { spaceId } })
   await prisma.mapElement.createMany({

@@ -58,6 +58,17 @@ describe('DELETE /api/spaces/:id', () => {
   })
 })
 
+describe('GET /api/spaces/:slug', () => {
+  it('returns space with elements for valid slug', async () => {
+    const created = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Slug Test' })
+    const slug = created.body.slug
+    const res = await request(app).get(`/api/spaces/${slug}`).set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
+    expect(res.body.slug).toBe(slug)
+    expect(Array.isArray(res.body.elements)).toBe(true)
+  })
+})
+
 describe('PUT /api/spaces/:id/elements', () => {
   it('saves elements and returns them', async () => {
     const space = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Builder Test' })
