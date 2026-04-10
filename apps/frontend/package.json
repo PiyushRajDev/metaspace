@@ -9,7 +9,7 @@
   "dependencies": {
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.2",
-    "@metaspace/shared": "workspace:*",
+    "@metaspace/shared": "file:../../packages/shared",
     "@tanstack/react-query": "^5.97.0",
     "axios": "^1.15.0",
     "framer-motion": "^11.18.2",
@@ -18,7 +18,9 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.6.0",
-    "zustand": "^4.5.7"
+    "zustand": "^4.5.7",
+    "clsx": "2.1.1",
+    "tailwind-merge": "2.5.5"
   },
   "devDependencies": {
     "@types/node": "^20.19.39",
