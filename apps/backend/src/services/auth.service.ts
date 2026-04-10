@@ -1,10 +1,8 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
-import { PrismaClient } from '@prisma/client'
 import { RegisterInput, LoginInput, AuthResponse } from '@metaspace/shared'
 import { config } from '../config.js'
-
-const prisma = new PrismaClient()
+import { prisma } from '../db.js'
 
 function signToken(userId: string): string {
   return jwt.sign({ userId }, config.JWT_SECRET, { expiresIn: '7d' })
@@ -55,9 +53,21 @@ export async function findOrCreateGoogleUser(profile: { id: string; emails?: { v
     if (user) {
       user = await prisma.user.update({ where: { id: user.id }, data: { googleId: profile.id } })
     } else {
-      const username = email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 20)
-      const uniqueUsername = `${username}_${Math.random().toString(36).slice(2, 6)}`
-      user = await prisma.user.create({ data: { email, username: uniqueUsername, googleId: profile.id } })
+      const base = email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 16)
+      let username = `${base}_${Math.random().toString(36).slice(2, 6)}`
+      // Retry once on username collision
+      try {
+        user = await prisma.user.create({ data: { email, username, googleId: profile.id } })
+      } catch (err: unknown) {
+        const isPrismaUniqueError = (e: unknown): boolean =>
+          typeof e === 'object' && e !== null && 'code' in e && (e as { code: string }).code === 'P2002'
+        if (isPrismaUniqueError(err)) {
+          username = `${base}_${Math.random().toString(36).slice(2, 6)}`
+          user = await prisma.user.create({ data: { email, username, googleId: profile.id } })
+        } else {
+          throw err
+        }
+      }
     }
   }
   return { token: signToken(user.id), user: formatUser(user) }

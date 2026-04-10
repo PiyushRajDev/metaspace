@@ -1,9 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 import { config } from '../config.js'
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
 
 export interface AuthRequest extends Request {
   userId?: string
