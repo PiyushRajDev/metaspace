@@ -1,0 +1,71 @@
+import request from 'supertest'
+import { createApp } from '../app.js'
+import { cleanDb, prisma, makeToken } from './helpers.js'
+
+const app = createApp()
+let userId: string
+let token: string
+
+beforeEach(async () => {
+  await cleanDb()
+  const user = await prisma.user.create({ data: { email: 'test@example.com', username: 'testuser', passwordHash: 'x' } })
+  userId = user.id
+  token = makeToken(userId)
+})
+afterAll(() => prisma.$disconnect())
+
+describe('POST /api/spaces', () => {
+  it('creates a space', async () => {
+    const res = await request(app)
+      .post('/api/spaces')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'My Office' })
+    expect(res.status).toBe(201)
+    expect(res.body.name).toBe('My Office')
+    expect(res.body.slug).toBeTruthy()
+    expect(res.body.ownerId).toBe(userId)
+  })
+
+  it('requires auth', async () => {
+    const res = await request(app).post('/api/spaces').send({ name: 'My Office' })
+    expect(res.status).toBe(401)
+  })
+})
+
+describe('GET /api/spaces', () => {
+  it('lists spaces for the authenticated user', async () => {
+    await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Space 1' })
+    await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Space 2' })
+    const res = await request(app).get('/api/spaces').set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
+    expect(res.body).toHaveLength(2)
+  })
+})
+
+describe('DELETE /api/spaces/:id', () => {
+  it('deletes a space owned by the user', async () => {
+    const created = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Doomed' })
+    const res = await request(app).delete(`/api/spaces/${created.body.id}`).set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(204)
+  })
+
+  it('returns 403 for non-owner', async () => {
+    const other = await prisma.user.create({ data: { email: 'other@example.com', username: 'other', passwordHash: 'x' } })
+    const otherToken = makeToken(other.id)
+    const created = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Mine' })
+    const res = await request(app).delete(`/api/spaces/${created.body.id}`).set('Authorization', `Bearer ${otherToken}`)
+    expect(res.status).toBe(403)
+  })
+})
+
+describe('PUT /api/spaces/:id/elements', () => {
+  it('saves elements and returns them', async () => {
+    const space = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Builder Test' })
+    const res = await request(app)
+      .put(`/api/spaces/${space.body.id}/elements`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ elements: [{ type: 'wall', x: 0, y: 0 }, { type: 'desk', x: 2, y: 3 }] })
+    expect(res.status).toBe(200)
+    expect(res.body).toHaveLength(2)
+  })
+})
