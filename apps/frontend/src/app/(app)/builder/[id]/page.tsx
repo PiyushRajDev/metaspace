@@ -27,8 +27,23 @@ export default function BuilderPage({ params }: { params: { id: string } }) {
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-gray-400">
-        Loading space…
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="flex h-12 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-900">
+          <div className="h-7 w-7 animate-pulse rounded-md bg-gray-200 dark:bg-gray-700" />
+          <div className="h-4 w-32 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="flex-1" />
+          <div className="h-7 w-7 animate-pulse rounded-md bg-gray-200 dark:bg-gray-700" />
+          <div className="h-7 w-7 animate-pulse rounded-md bg-gray-200 dark:bg-gray-700" />
+          <div className="h-7 w-20 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
+        </div>
+        <div className="flex flex-1 overflow-hidden">
+          <div className="flex w-[72px] shrink-0 flex-col gap-4 border-r border-gray-200 bg-white py-4 dark:border-gray-700 dark:bg-gray-900">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="mx-auto h-11 w-11 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700" />
+            ))}
+          </div>
+          <div className="flex-1 animate-pulse bg-gray-100 dark:bg-gray-800" />
+        </div>
       </div>
     )
   }
