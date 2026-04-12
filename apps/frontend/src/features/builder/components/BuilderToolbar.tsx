@@ -13,10 +13,10 @@ export function BuilderToolbar({ spaceName, isSaving, onSave }: BuilderToolbarPr
   const canRedo = historyIndex < history.length - 1
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-900">
       <a
         href="/dashboard"
-        className="mr-2 flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+        className="mr-2 flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-300"
         title="Back to dashboard"
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -24,16 +24,15 @@ export function BuilderToolbar({ spaceName, isSaving, onSave }: BuilderToolbarPr
         </svg>
       </a>
 
-      <span className="max-w-[180px] truncate font-semibold text-gray-900">{spaceName}</span>
+      <span className="max-w-[180px] truncate font-semibold text-gray-900 dark:text-gray-100">{spaceName}</span>
 
       <div className="flex-1" />
 
-      {/* Undo / Redo */}
       <button
         onClick={undo}
         disabled={!canUndo}
         title="Undo (Ctrl+Z)"
-        className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors disabled:cursor-not-allowed disabled:opacity-30 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 010 16H3" />
@@ -44,7 +43,7 @@ export function BuilderToolbar({ spaceName, isSaving, onSave }: BuilderToolbarPr
         onClick={redo}
         disabled={!canRedo}
         title="Redo (Ctrl+Y)"
-        className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors disabled:cursor-not-allowed disabled:opacity-30 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
       >
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10H11a8 8 0 000 16h10" />
@@ -52,16 +51,14 @@ export function BuilderToolbar({ spaceName, isSaving, onSave }: BuilderToolbarPr
         </svg>
       </button>
 
-      {/* Zoom */}
-      <span className="w-12 text-center text-sm tabular-nums text-gray-500">
+      <span className="w-12 text-center text-sm tabular-nums text-gray-500 dark:text-gray-400">
         {Math.round(zoom * 100)}%
       </span>
 
-      {/* Save */}
       <button
         onClick={onSave}
         disabled={isSaving}
-        className="rounded-lg bg-violet-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+        className="rounded-lg bg-violet-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSaving ? 'Saving…' : 'Save'}
       </button>

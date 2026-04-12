@@ -3,20 +3,20 @@
 import { useGameStore } from '../store/gameStore'
 
 export function ConnectionStatus() {
-  const connectionState = useGameStore(s => s.connectionState)
-  const reconnectAttempt = useGameStore(s => s.reconnectAttempt)
+  const connectionState = useGameStore((s) => s.connectionState)
+  const reconnectAttempt = useGameStore((s) => s.reconnectAttempt)
 
   if (connectionState === 'connected' || connectionState === 'idle') return null
 
   if (connectionState === 'failed') {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm">
-        <div className="rounded-xl bg-white p-6 shadow-xl text-center max-w-xs">
-          <p className="text-sm font-semibold text-red-600 mb-1">Connection failed</p>
-          <p className="text-xs text-gray-500 mb-4">Could not reach the server after multiple attempts.</p>
+        <div className="max-w-xs rounded-xl bg-white p-6 text-center shadow-xl dark:bg-gray-800">
+          <p className="mb-1 text-sm font-semibold text-red-600 dark:text-red-400">Connection failed</p>
+          <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">Could not reach the server after multiple attempts.</p>
           <button
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 transition-colors"
+            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-700"
           >
             Retry
           </button>

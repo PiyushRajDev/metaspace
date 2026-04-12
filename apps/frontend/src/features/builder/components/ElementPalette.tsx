@@ -35,10 +35,10 @@ export function ElementPalette() {
   const { selectedType, selectType } = useBuilderStore()
 
   return (
-    <aside className="flex w-[72px] flex-col gap-4 border-r border-gray-200 bg-white py-4 overflow-y-auto shrink-0">
+    <aside className="flex w-[72px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-gray-200 bg-white py-4 dark:border-gray-700 dark:bg-gray-900">
       {CATEGORIES.map((cat) => (
         <div key={cat.label} className="flex flex-col items-center gap-1">
-          <span className="text-[9px] font-medium uppercase tracking-wide text-gray-400 px-1 text-center leading-tight">
+          <span className="px-1 text-center text-[9px] font-medium uppercase leading-tight tracking-wide text-gray-400 dark:text-gray-500">
             {cat.label}
           </span>
           {cat.items.map(({ type, emoji, title }) => {
@@ -51,8 +51,8 @@ export function ElementPalette() {
                 className={[
                   'flex h-11 w-11 flex-col items-center justify-center rounded-lg text-xl transition-colors',
                   isSelected
-                    ? 'bg-violet-100 ring-2 ring-violet-500'
-                    : 'hover:bg-gray-100 text-gray-600',
+                    ? 'bg-violet-100 ring-2 ring-violet-500 dark:bg-violet-900/50'
+                    : 'text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800',
                 ].join(' ')}
               >
                 {emoji}
