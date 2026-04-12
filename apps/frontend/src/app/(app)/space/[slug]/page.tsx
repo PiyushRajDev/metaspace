@@ -2,10 +2,7 @@
 
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { GameCanvas } from '@/features/game/components/GameCanvas'
-import { GameHUD } from '@/features/game/components/GameHUD'
-import { MiniMap } from '@/features/game/components/MiniMap'
-import { ConnectionStatus } from '@/features/game/components/ConnectionStatus'
+import { GameShell } from '@/features/game/components/GameShell'
 import { spacesQueries } from '@/features/spaces/queries/spaces.queries'
 import { useGameStore } from '@/features/game/store/gameStore'
 
@@ -44,11 +41,12 @@ export default function SpacePage({ params }: { params: { slug: string } }) {
   }
 
   return (
-    <div className="relative h-full overflow-hidden">
-      <GameCanvas spaceId={space.id} spaceWidth={space.width} spaceHeight={space.height} />
-      <GameHUD spaceName={space.name} />
-      <MiniMap />
-      <ConnectionStatus />
-    </div>
+    <GameShell
+      spaceId={space.id}
+      spaceName={space.name}
+      spaceWidth={space.width}
+      spaceHeight={space.height}
+      initialElements={space.elements}
+    />
   )
 }

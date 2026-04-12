@@ -17,10 +17,11 @@ const ELEMENT_COLORS: Record<string, string> = {
 
 export function MiniMap() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const players = useGameStore(s => s.players)
-  const elements = useGameStore(s => s.elements)
-  const space = useGameStore(s => s.space)
-  const localUserId = useGameStore(s => s.localUserId)
+  const players = useGameStore((s) => s.players)
+  const elements = useGameStore((s) => s.elements)
+  const space = useGameStore((s) => s.space)
+  const localUserId = useGameStore((s) => s.localUserId)
+  const showMiniMap = useGameStore((s) => s.showMiniMap)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -34,12 +35,12 @@ export function MiniMap() {
     ctx.clearRect(0, 0, MAP_W, MAP_H)
 
     // Background
-    ctx.fillStyle = '#f3f4f6'
+    ctx.fillStyle = '#cfd8e3'
     ctx.fillRect(0, 0, MAP_W, MAP_H)
 
     // Elements
     for (const el of elements) {
-      ctx.fillStyle = ELEMENT_COLORS[el.type] ?? '#9ca3af'
+      ctx.fillStyle = ELEMENT_COLORS[el.type] ?? '#64748b'
       ctx.fillRect(
         el.x * scaleX,
         el.y * scaleY,
@@ -50,7 +51,7 @@ export function MiniMap() {
 
     // Players
     for (const player of players) {
-      ctx.fillStyle = player.userId === localUserId ? '#7c3aed' : '#0ea5e9'
+      ctx.fillStyle = player.userId === localUserId ? '#7c3aed' : '#0284c7'
       const dotR = Math.max(2, Math.min(scaleX, scaleY) * 0.6)
       ctx.beginPath()
       ctx.arc(
@@ -64,15 +65,15 @@ export function MiniMap() {
     }
 
     // Border
-    ctx.strokeStyle = '#d1d5db'
+    ctx.strokeStyle = '#94a3b8'
     ctx.lineWidth = 1
     ctx.strokeRect(0, 0, MAP_W, MAP_H)
   }, [players, elements, space, localUserId])
 
-  if (!space) return null
+  if (!space || !showMiniMap) return null
 
   return (
-    <div className="absolute bottom-4 right-4 rounded-lg overflow-hidden shadow-md border border-white/50">
+    <div className="absolute bottom-4 right-4 overflow-hidden rounded-lg border border-slate-300/70 shadow-lg shadow-slate-900/20 dark:border-slate-600/80">
       <canvas
         ref={canvasRef}
         width={MAP_W}

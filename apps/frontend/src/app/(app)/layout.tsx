@@ -1,7 +1,9 @@
 'use client'
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/features/auth/store/authStore'
+import { useState } from 'react'
+import { useGameStore } from '@/features/game/store/gameStore'
 import { getAvatarDataUri } from '@/lib/avatar'
 import { useThemeStore } from '@/lib/themeStore'
 
@@ -23,11 +25,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 function Sidebar() {
+  const pathname = usePathname()
   const { user, logout } = useAuthStore()
   const { dark, toggle } = useThemeStore()
+  const [showSettings, setShowSettings] = useState(false)
+  const showMiniMap = useGameStore((s) => s.showMiniMap)
+  const showMovementHint = useGameStore((s) => s.showMovementHint)
+  const toggleMiniMap = useGameStore((s) => s.toggleMiniMap)
+  const toggleMovementHint = useGameStore((s) => s.toggleMovementHint)
+  const onSpaceRoute = pathname.startsWith('/space/')
 
   return (
-    <aside className="flex w-14 flex-col items-center border-r border-gray-200 bg-white py-4 gap-6 dark:border-gray-800 dark:bg-gray-900">
+    <aside className="relative flex w-14 flex-col items-center gap-6 border-r border-gray-200 bg-white py-4 dark:border-gray-800 dark:bg-gray-900">
       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600">
         <span className="text-sm font-bold text-white">M</span>
       </div>
@@ -42,6 +51,18 @@ function Sidebar() {
           </svg>
         </a>
       </nav>
+      {onSpaceRoute && (
+        <button
+          onClick={() => setShowSettings((v) => !v)}
+          title="Game settings"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+        >
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.427 1.756 2.925 0 3.352a1.724 1.724 0 00-1.066 2.572c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.427 1.756-2.925 1.756-3.352 0a1.724 1.724 0 00-2.572-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.427-1.756-2.925 0-3.352a1.724 1.724 0 001.066-2.572c-.94-1.543.826-3.31 2.37-2.37.996.607 2.296.07 2.572-1.065z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      )}
       {/* Dark mode toggle */}
       <button
         onClick={toggle}
@@ -75,6 +96,27 @@ function Sidebar() {
           </span>
         )}
       </button>
+      {onSpaceRoute && showSettings && (
+        <div className="absolute left-16 top-16 z-20 w-48 rounded-xl border border-gray-200 bg-white p-3 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            Game Settings
+          </p>
+          <button
+            onClick={toggleMiniMap}
+            className="mb-2 flex w-full items-center justify-between rounded-lg bg-gray-100 px-2 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <span>MiniMap</span>
+            <span>{showMiniMap ? 'On' : 'Off'}</span>
+          </button>
+          <button
+            onClick={toggleMovementHint}
+            className="flex w-full items-center justify-between rounded-lg bg-gray-100 px-2 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <span>Movement Hint</span>
+            <span>{showMovementHint ? 'On' : 'Off'}</span>
+          </button>
+        </div>
+      )}
     </aside>
   )
 }

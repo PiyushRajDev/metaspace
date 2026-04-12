@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api/client'
-import { MapElement, Space } from '@metaspace/shared'
+import { MapElement, Space, SpaceWithElements } from '@metaspace/shared'
 
 export const spacesQueries = {
   list: () => ({
@@ -8,7 +8,7 @@ export const spacesQueries = {
   }),
   bySlug: (slug: string) => ({
     queryKey: ['spaces', slug],
-    queryFn: () => apiClient.get<Space>(`/spaces/${slug}`).then(r => r.data),
+    queryFn: () => apiClient.get<SpaceWithElements>(`/spaces/${slug}`).then(r => r.data),
     enabled: !!slug,
   }),
   elements: (spaceId: string) => ({
