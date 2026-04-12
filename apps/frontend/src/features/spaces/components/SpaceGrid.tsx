@@ -14,18 +14,18 @@ export function SpaceGrid() {
   return (
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-gray-900">My Spaces</h1>
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">My Spaces</h1>
         <Button onClick={() => setShowCreate(true)}>+ New Space</Button>
       </div>
       {isLoading ? (
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <SpaceSkeleton key={i} />)}
         </div>
       ) : !spaces?.length ? (
         <EmptyState onCreateClick={() => setShowCreate(true)} />
       ) : (
-        <div className="grid grid-cols-3 gap-4">
-          {spaces.map(space => <SpaceCard key={space.id} space={space} />)}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {spaces.map((space) => <SpaceCard key={space.id} space={space} />)}
         </div>
       )}
       <CreateSpaceModal open={showCreate} onClose={() => setShowCreate(false)} />
