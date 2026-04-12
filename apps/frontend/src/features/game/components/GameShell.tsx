@@ -6,6 +6,7 @@ import { GameHUD } from './GameHUD'
 import { MiniMap } from './MiniMap'
 import { ConnectionStatus } from './ConnectionStatus'
 import { GameStatusBar } from './GameStatusBar'
+import { MediaRuntime } from '@/features/media/components/MediaRuntime'
 
 interface Props {
   spaceId: string
@@ -30,6 +31,7 @@ export function GameShell({
         spaceHeight={spaceHeight}
         initialElements={initialElements}
       />
+      <MediaRuntime spaceId={spaceId} />
       <GameHUD spaceName={spaceName} />
       <MiniMap />
       <GameStatusBar />
@@ -37,4 +39,3 @@ export function GameShell({
     </div>
   )
 }
-
