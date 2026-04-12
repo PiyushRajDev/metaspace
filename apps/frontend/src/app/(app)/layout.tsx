@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/features/auth/store/authStore'
+import { getAvatarDataUri } from '@/lib/avatar'
 import { useThemeStore } from '@/lib/themeStore'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -59,10 +60,20 @@ function Sidebar() {
       </button>
       <button
         onClick={logout}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-100 text-violet-700 text-sm font-semibold hover:bg-violet-200 transition-colors dark:bg-violet-900 dark:text-violet-300 dark:hover:bg-violet-800"
-        title={user?.username}
+        title={`${user?.username} — click to logout`}
+        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full ring-2 ring-transparent transition-all hover:ring-violet-400"
       >
-        {user?.username?.[0]?.toUpperCase() ?? '?'}
+        {user?.avatarSeed ? (
+          <img
+            src={getAvatarDataUri(user.avatarSeed)}
+            alt={user.username}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center bg-violet-100 text-sm font-semibold text-violet-700 dark:bg-violet-900 dark:text-violet-300">
+            {user?.username?.[0]?.toUpperCase() ?? '?'}
+          </span>
+        )}
       </button>
     </aside>
   )
