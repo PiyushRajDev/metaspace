@@ -6,6 +6,11 @@ export const spacesQueries = {
     queryKey: ['spaces'],
     queryFn: () => apiClient.get<Space[]>('/spaces').then(r => r.data),
   }),
+  bySlug: (slug: string) => ({
+    queryKey: ['spaces', slug],
+    queryFn: () => apiClient.get<Space>(`/spaces/${slug}`).then(r => r.data),
+    enabled: !!slug,
+  }),
   elements: (spaceId: string) => ({
     queryKey: ['spaces', spaceId, 'elements'],
     queryFn: () =>
