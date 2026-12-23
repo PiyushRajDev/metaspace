@@ -12,7 +12,7 @@ export const PlayerSchema = z.object({
 
 // Client → Server
 export const WsJoinSchema = z.object({ type: z.literal('JOIN'), spaceId: z.string(), token: z.string() })
-export const WsMoveSchema = z.object({ type: z.literal('MOVE'), x: z.number(), y: z.number(), direction: z.enum(['up', 'down', 'left', 'right']) })
+export const WsMoveSchema = z.object({ type: z.literal('MOVE'), x: z.number().int(), y: z.number().int(), direction: z.enum(['up', 'down', 'left', 'right']) })
 export const WsStopSchema = z.object({ type: z.literal('STOP') })
 export const WsLeaveSchema = z.object({ type: z.literal('LEAVE') })
 export const ClientMessageSchema = z.discriminatedUnion('type', [WsJoinSchema, WsMoveSchema, WsStopSchema, WsLeaveSchema])
