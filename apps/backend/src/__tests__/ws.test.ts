@@ -1,6 +1,7 @@
 import http from 'http'
 import { AddressInfo } from 'net'
 import { WebSocket } from 'ws'
+import { ServerMessageSchema } from '@metaspace/shared'
 import { createWsServer } from '../ws/wsHandler.js'
 import { roomManager } from '../ws/roomManager.js'
 import { prisma as serverPrisma } from '../db.js'
@@ -82,6 +83,16 @@ const position = () => {
   const { x, y } = roomManager.getPlayers(spaceId)[0]
   return { x, y }
 }
+
+it('sends a furnished room in a form the client accepts', async () => {
+  await prisma.mapElement.create({ data: { spaceId, type: 'desk', x: 1, y: 1, width: 1, height: 1 } })
+  const client = await open()
+  client.send({ type: 'JOIN', spaceId, token })
+  const state = await client.next('ROOM_STATE')
+  // The browser drops messages that do not match this schema.
+  expect(ServerMessageSchema.safeParse(state).success).toBe(true)
+  expect(state.elements).toHaveLength(1)
+})
 
 it('rejects a bad token', async () => {
   const client = await open()

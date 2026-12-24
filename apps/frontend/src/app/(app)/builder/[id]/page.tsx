@@ -1,13 +1,13 @@
 'use client'
-import { useEffect } from 'react'
+import { use, useEffect } from 'react'
 import { useBuilderStore } from '@/features/builder/store/builderStore'
 import { useBuilderState } from '@/features/builder/hooks/useBuilderState'
 import { BuilderToolbar } from '@/features/builder/components/BuilderToolbar'
 import { ElementPalette } from '@/features/builder/components/ElementPalette'
 import { BuilderCanvas } from '@/features/builder/components/BuilderCanvas'
 
-export default function BuilderPage({ params }: { params: { id: string } }) {
-  const spaceId = params.id
+export default function BuilderPage({ params }: { params: Promise<{ id: string }> }) {
+  const spaceId = use(params).id
   const { space, isLoading, isError, isSaving, save } = useBuilderState(spaceId)
   const { undo, redo } = useBuilderStore()
 
