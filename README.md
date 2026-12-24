@@ -2,11 +2,15 @@
 
 A shared 2D space for the browser, in the style of Gather. Build a map, invite people, walk around it together and talk over video.
 
+![Three people in a furnished room, with the minimap in the corner](docs/images/space.png)
+
 - **2D world** drawn with PixiJS, with a camera, minimap and collisions
 - **Space builder** for placing walls, desks, plants and doors on a grid
 - **Live movement** over WebSockets. The server decides which moves are valid
 - **Audio and video** through LiveKit. Everyone in a space hears everyone else
 - **Sign-in** with email and password or Google
+
+![The builder, with the same room open for editing](docs/images/builder.png)
 
 ## How it works
 
