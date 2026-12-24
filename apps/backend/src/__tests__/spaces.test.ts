@@ -26,6 +26,14 @@ describe('POST /api/spaces', () => {
     expect(res.body.ownerId).toBe(userId)
   })
 
+  it('gives a usable slug to a name with no Latin letters', async () => {
+    const res = await request(app)
+      .post('/api/spaces')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'कार्यालय' })
+    expect(res.body.slug).toBe('space')
+  })
+
   it('requires auth', async () => {
     const res = await request(app).post('/api/spaces').send({ name: 'My Office' })
     expect(res.status).toBe(401)
@@ -78,5 +86,23 @@ describe('PUT /api/spaces/:id/elements', () => {
       .send({ elements: [{ type: 'wall', x: 0, y: 0 }, { type: 'desk', x: 2, y: 3 }] })
     expect(res.status).toBe(200)
     expect(res.body).toHaveLength(2)
+  })
+
+  it('keeps the old map when a save fails', async () => {
+    const space = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Keep' })
+    const save = (elements: object[]) => request(app)
+      .put(`/api/spaces/${space.body.id}/elements`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ elements })
+    await save([{ type: 'wall', x: 0, y: 0 }])
+
+    // Passes validation, but does not fit in a Postgres integer.
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {})
+    const failed = await save([{ type: 'desk', x: 3_000_000_000, y: 0 }])
+    expect(failed.status).toBe(500)
+    expect(failed.body).toEqual({ error: 'Internal server error' })
+
+    const left = await prisma.mapElement.findMany({ where: { spaceId: space.body.id } })
+    expect(left.map(e => e.type)).toEqual(['wall'])
   })
 })

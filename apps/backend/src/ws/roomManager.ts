@@ -24,17 +24,33 @@ class RoomManager {
     return this.rooms.get(spaceId)!
   }
 
-  addPlayer(spaceId: string, player: Player, ws: WebSocket): void {
+  /** Returns the user's previous connection to this room, if there was one. */
+  addPlayer(spaceId: string, player: Player, ws: WebSocket): WebSocket | undefined {
     const room = this.rooms.get(spaceId)
-    if (!room) return
+    if (!room) return undefined
+    const previous = room.players.get(player.userId)?.ws
     room.players.set(player.userId, { player, ws })
+    return previous
   }
 
-  removePlayer(spaceId: string, userId: string): void {
-    const room = this.rooms.get(spaceId)
-    if (!room) return
+  /**
+   * Removes the player only if `ws` is still their current connection. When a
+   * second tab takes over, the first one closing must not remove them.
+   */
+  removePlayer(spaceId: string, userId: string, ws: WebSocket): boolean {
+    if (!this.isCurrent(spaceId, userId, ws)) return false
+    const room = this.rooms.get(spaceId)!
     room.players.delete(userId)
     if (room.players.size === 0) this.rooms.delete(spaceId)
+    return true
+  }
+
+  isCurrent(spaceId: string, userId: string, ws: WebSocket): boolean {
+    return this.rooms.get(spaceId)?.players.get(userId)?.ws === ws
+  }
+
+  getPlayer(spaceId: string, userId: string): Player | undefined {
+    return this.rooms.get(spaceId)?.players.get(userId)?.player
   }
 
   movePlayer(spaceId: string, userId: string, x: number, y: number, direction: Player['direction']): void {

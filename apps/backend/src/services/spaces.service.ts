@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '../db.js'
 
 function slugify(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return slug || 'space' // names with no Latin letters or digits, such as Hindi ones
 }
 
 async function uniqueSlug(base: string): Promise<string> {
@@ -47,11 +48,16 @@ export async function saveElements(spaceId: string, userId: string, elements: Ma
   const space = await prisma.space.findUnique({ where: { id: spaceId } })
   if (!space) throw Object.assign(new Error('Space not found'), { status: 404 })
   if (space.ownerId !== userId) throw Object.assign(new Error('Forbidden'), { status: 403 })
-  await prisma.mapElement.deleteMany({ where: { spaceId } })
-  await prisma.mapElement.createMany({
-    data: elements.map(e => ({ ...e, spaceId, metadata: e.metadata !== undefined ? (e.metadata as Prisma.InputJsonValue) : Prisma.JsonNull })),
-  })
-  return prisma.mapElement.findMany({ where: { spaceId } })
+
+  // One transaction, so a failed insert cannot leave the owner with an empty map.
+  const [, , saved] = await prisma.$transaction([
+    prisma.mapElement.deleteMany({ where: { spaceId } }),
+    prisma.mapElement.createMany({
+      data: elements.map(e => ({ ...e, spaceId, metadata: e.metadata !== undefined ? (e.metadata as Prisma.InputJsonValue) : Prisma.JsonNull })),
+    }),
+    prisma.mapElement.findMany({ where: { spaceId } }),
+  ])
+  return saved
 }
 
 export async function getElements(spaceId: string) {

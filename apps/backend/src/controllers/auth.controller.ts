@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import { RegisterInputSchema, LoginInputSchema } from '@metaspace/shared'
 import * as authService from '../services/auth.service.js'
 import { AuthRequest } from '../middleware/auth.js'
+import { sendError } from './sendError.js'
 
 export async function register(req: Request, res: Response) {
   const parsed = RegisterInputSchema.safeParse(req.body)
@@ -10,9 +11,7 @@ export async function register(req: Request, res: Response) {
     const result = await authService.register(parsed.data)
     res.status(201).json(result)
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    const status = (err as { status?: number }).status ?? 500
-    res.status(status).json({ error: message })
+    sendError(res, err)
   }
 }
 
@@ -23,9 +22,7 @@ export async function login(req: Request, res: Response) {
     const result = await authService.login(parsed.data)
     res.status(200).json(result)
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    const status = (err as { status?: number }).status ?? 500
-    res.status(status).json({ error: message })
+    sendError(res, err)
   }
 }
 

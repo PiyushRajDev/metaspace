@@ -1,7 +1,7 @@
 import http from 'http'
 import { WebSocket, WebSocketServer } from 'ws'
 import jwt from 'jsonwebtoken'
-import { ClientMessageSchema, MapElement, Player } from '@metaspace/shared'
+import { ClientMessage, ClientMessageSchema, MapElement, Player } from '@metaspace/shared'
 import { config } from '../config.js'
 import { prisma } from '../db.js'
 import { roomManager } from './roomManager.js'
@@ -59,14 +59,97 @@ function send(ws: WebSocket, msg: object): void {
 }
 
 export function createWsServer(server: http.Server): WebSocketServer {
-  const wss = new WebSocketServer({ server })
+  // Without a limit, ws accepts messages of up to 100 MB.
+  const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 })
 
   wss.on('connection', (ws: WebSocket) => {
-    let userId: string | null = null
-    let spaceId: string | null = null
+    let session: { userId: string; spaceId: string } | null = null
+    let joining = false
 
-    ws.on('message', async (raw) => {
-      let msg: ReturnType<typeof ClientMessageSchema.parse>
+    async function join(msg: Extract<ClientMessage, { type: 'JOIN' }>): Promise<void> {
+      let userId: string
+      try {
+        userId = (jwt.verify(msg.token, config.JWT_SECRET) as { userId: string }).userId
+      } catch {
+        send(ws, { type: 'ERROR', code: 'UNAUTHORIZED', message: 'Invalid token' })
+        ws.close()
+        return
+      }
+
+      const [space, user] = await Promise.all([
+        prisma.space.findUnique({ where: { id: msg.spaceId }, include: { elements: true } }),
+        prisma.user.findUnique({ where: { id: userId } }),
+      ])
+
+      // The client may have gone while we were waiting for the database. Its
+      // close event has already fired, so nothing would remove the player.
+      if (ws.readyState !== WebSocket.OPEN) return
+
+      if (!space || !user) {
+        send(ws, { type: 'ERROR', code: 'NOT_FOUND', message: 'Space or user not found' })
+        ws.close()
+        return
+      }
+
+      const spaceId = space.id
+      const elements = space.elements as unknown as MapElement[]
+      const spawn = findSpawnTile(space.width, space.height, elements)
+      const player: Player = {
+        userId,
+        username: user.username,
+        avatarSeed: user.avatarSeed,
+        x: spawn.x,
+        y: spawn.y,
+        direction: 'down',
+      }
+
+      // Add player first so they appear in their own ROOM_STATE
+      roomManager.getOrCreateRoom(spaceId, space.width, space.height, elements)
+      const previous = roomManager.addPlayer(spaceId, player, ws)
+      session = { userId, spaceId }
+
+      // The old tab stays connected but inactive. Closing it would make it
+      // reconnect and take the space back.
+      if (previous) {
+        send(previous, { type: 'ERROR', code: 'REPLACED', message: 'This space was opened in another tab' })
+      }
+
+      send(ws, { type: 'ROOM_STATE', players: roomManager.getPlayers(spaceId), elements })
+      roomManager.broadcast(spaceId, { type: 'PLAYER_JOINED', player }, userId)
+    }
+
+    function move({ x, y, direction }: Extract<ClientMessage, { type: 'MOVE' }>): void {
+      if (!session) return
+      const { userId, spaceId } = session
+      if (!roomManager.isCurrent(spaceId, userId, ws)) return
+
+      const room = roomManager.getRoom(spaceId)!
+      const player = roomManager.getPlayer(spaceId, userId)!
+      const distance = Math.abs(x - player.x) + Math.abs(y - player.y)
+      const inside = x >= 0 && x < room.width && y >= 0 && y < room.height
+
+      if (distance > 1 || !inside || isBlocked(x, y, room.elements)) {
+        // The client has already drawn the step, so send it back to where the
+        // server has it.
+        send(ws, { type: 'PLAYER_MOVED', userId, x: player.x, y: player.y, direction: player.direction })
+        return
+      }
+
+      roomManager.movePlayer(spaceId, userId, x, y, direction)
+      roomManager.broadcast(spaceId, { type: 'PLAYER_MOVED', userId, x, y, direction }, userId)
+    }
+
+    function leave(): void {
+      if (!session) return
+      const { userId, spaceId } = session
+      session = null
+      if (roomManager.removePlayer(spaceId, userId, ws)) {
+        roomManager.broadcast(spaceId, { type: 'PLAYER_LEFT', userId })
+      }
+    }
+
+    ws.on('message', (raw) => {
+      let msg: ClientMessage
       try {
         msg = ClientMessageSchema.parse(JSON.parse(raw.toString()))
       } catch {
@@ -75,97 +158,40 @@ export function createWsServer(server: http.Server): WebSocketServer {
       }
 
       switch (msg.type) {
-        case 'JOIN': {
-          // Verify JWT
-          try {
-            const payload = jwt.verify(msg.token, config.JWT_SECRET) as { userId: string }
-            userId = payload.userId
-          } catch {
-            send(ws, { type: 'ERROR', code: 'UNAUTHORIZED', message: 'Invalid token' })
-            ws.close()
+        case 'JOIN':
+          if (session || joining) {
+            send(ws, { type: 'ERROR', code: 'ALREADY_JOINED', message: 'Already in a space' })
             return
           }
-
-          const [space, user] = await Promise.all([
-            prisma.space.findUnique({ where: { id: msg.spaceId }, include: { elements: true } }),
-            prisma.user.findUnique({ where: { id: userId } }),
-          ])
-
-          if (!space || !user) {
-            send(ws, { type: 'ERROR', code: 'NOT_FOUND', message: 'Space or user not found' })
-            ws.close()
-            return
-          }
-
-          spaceId = msg.spaceId
-          const elements = space.elements as unknown as MapElement[]
-          const spawn = findSpawnTile(space.width, space.height, elements)
-
-          const player: Player = {
-            userId,
-            username: user.username,
-            avatarSeed: user.avatarSeed,
-            x: spawn.x,
-            y: spawn.y,
-            direction: 'down',
-          }
-
-          // Add player first so they appear in their own ROOM_STATE
-          roomManager.getOrCreateRoom(spaceId, space.width, space.height, elements)
-          roomManager.addPlayer(spaceId, player, ws)
-
-          send(ws, {
-            type: 'ROOM_STATE',
-            players: roomManager.getPlayers(spaceId),
-            elements,
-          })
-
-          // Broadcast to everyone else
-          roomManager.broadcast(spaceId, { type: 'PLAYER_JOINED', player }, userId)
+          joining = true
+          // An unhandled rejection here would stop the whole server.
+          join(msg)
+            .catch((err: unknown) => {
+              console.error('[WS] JOIN failed:', err)
+              send(ws, { type: 'ERROR', code: 'INTERNAL', message: 'Could not join the space' })
+              ws.close()
+            })
+            .finally(() => { joining = false })
           break
-        }
 
-        case 'MOVE': {
-          if (!userId || !spaceId) return
-          const room = roomManager.getRoom(spaceId)
-          if (!room) return
-
-          const { x, y, direction } = msg
-          if (x < 0 || x >= room.width || y < 0 || y >= room.height) return
-          if (isBlocked(x, y, room.elements)) return
-
-          roomManager.movePlayer(spaceId, userId, x, y, direction)
-          roomManager.broadcast(spaceId, { type: 'PLAYER_MOVED', userId, x, y, direction }, userId)
+        case 'MOVE':
+          move(msg)
           break
-        }
 
-        case 'STOP': {
-          if (!userId || !spaceId) return
-          roomManager.broadcast(spaceId, { type: 'PLAYER_STOPPED', userId }, userId)
-          break
-        }
-
-        case 'LEAVE': {
-          if (userId && spaceId) {
-            roomManager.removePlayer(spaceId, userId)
-            roomManager.broadcast(spaceId, { type: 'PLAYER_LEFT', userId })
-            userId = null   // prevent double-fire from the 'close' handler
-            spaceId = null
+        case 'STOP':
+          if (session) {
+            roomManager.broadcast(session.spaceId, { type: 'PLAYER_STOPPED', userId: session.userId }, session.userId)
           }
+          break
+
+        case 'LEAVE':
+          leave()
           ws.close()
           break
-        }
       }
     })
 
-    ws.on('close', () => {
-      if (userId && spaceId) {
-        roomManager.removePlayer(spaceId, userId)
-        roomManager.broadcast(spaceId, { type: 'PLAYER_LEFT', userId })
-        userId = null
-        spaceId = null
-      }
-    })
+    ws.on('close', leave)
 
     ws.on('error', (err) => {
       console.error('[WS] connection error:', err.message)

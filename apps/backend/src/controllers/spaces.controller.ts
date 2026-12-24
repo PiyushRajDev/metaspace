@@ -2,6 +2,7 @@ import { Response } from 'express'
 import { CreateSpaceInputSchema, SaveElementsInputSchema } from '@metaspace/shared'
 import * as spacesService from '../services/spaces.service.js'
 import { AuthRequest } from '../middleware/auth.js'
+import { sendError } from './sendError.js'
 
 export async function createSpace(req: AuthRequest, res: Response) {
   if (!req.userId) return res.status(401).json({ error: 'Unauthorized' })
@@ -11,9 +12,7 @@ export async function createSpace(req: AuthRequest, res: Response) {
     const space = await spacesService.createSpace(req.userId, parsed.data)
     res.status(201).json(space)
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    const status = (err as { status?: number }).status ?? 500
-    res.status(status).json({ error: message })
+    sendError(res, err)
   }
 }
 
@@ -39,9 +38,7 @@ export async function deleteSpace(req: AuthRequest, res: Response) {
     await spacesService.deleteSpace(req.params.id, req.userId)
     res.status(204).send()
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    const status = (err as { status?: number }).status ?? 500
-    res.status(status).json({ error: message })
+    sendError(res, err)
   }
 }
 
@@ -53,9 +50,7 @@ export async function saveElements(req: AuthRequest, res: Response) {
     const elements = await spacesService.saveElements(req.params.id, req.userId, parsed.data.elements)
     res.json(elements)
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    const status = (err as { status?: number }).status ?? 500
-    res.status(status).json({ error: message })
+    sendError(res, err)
   }
 }
 
