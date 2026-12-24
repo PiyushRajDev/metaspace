@@ -13,7 +13,7 @@ export const MapElementInputSchema = z.object({
   y: z.number().int().min(0),
   width: z.number().int().min(1).default(1),
   height: z.number().int().min(1).default(1),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 export const MapElementSchema = MapElementInputSchema.extend({

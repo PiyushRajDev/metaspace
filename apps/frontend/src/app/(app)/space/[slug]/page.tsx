@@ -1,13 +1,14 @@
 'use client'
 
-import { useEffect } from 'react'
+import { use, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { GameShell } from '@/features/game/components/GameShell'
 import { spacesQueries } from '@/features/spaces/queries/spaces.queries'
 import { useGameStore } from '@/features/game/store/gameStore'
 
-export default function SpacePage({ params }: { params: { slug: string } }) {
-  const { data: space, isLoading, isError } = useQuery(spacesQueries.bySlug(params.slug))
+export default function SpacePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params)
+  const { data: space, isLoading, isError } = useQuery(spacesQueries.bySlug(slug))
 
   // Populate store so MiniMap can compute scale factors
   useEffect(() => {
