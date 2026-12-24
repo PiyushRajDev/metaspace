@@ -12,7 +12,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const token = useAuthStore((s) => s.token)
 
   useEffect(() => {
-    if (!token) router.replace('/login')
+    // During hydration `token` is still the server's value (null), so ask the
+    // store, which has already read the saved session from localStorage.
+    if (!useAuthStore.getState().token) router.replace('/login')
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!token) return null

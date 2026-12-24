@@ -88,6 +88,16 @@ describe('PUT /api/spaces/:id/elements', () => {
     expect(res.body).toHaveLength(2)
   })
 
+  it('can save the elements it returned', async () => {
+    const space = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Edit' })
+    const url = `/api/spaces/${space.body.id}/elements`
+    await request(app).put(url).set('Authorization', `Bearer ${token}`).send({ elements: [{ type: 'desk', x: 2, y: 3 }] })
+    const loaded = await request(app).get(url).set('Authorization', `Bearer ${token}`)
+    const again = await request(app).put(url).set('Authorization', `Bearer ${token}`).send({ elements: loaded.body })
+    expect(again.status).toBe(200)
+    expect(again.body).toHaveLength(1)
+  })
+
   it('keeps the old map when a save fails', async () => {
     const space = await request(app).post('/api/spaces').set('Authorization', `Bearer ${token}`).send({ name: 'Keep' })
     const save = (elements: object[]) => request(app)

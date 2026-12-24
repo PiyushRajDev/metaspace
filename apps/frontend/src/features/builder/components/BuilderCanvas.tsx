@@ -118,6 +118,8 @@ export function BuilderCanvas({ spaceId, spaceWidth, spaceHeight }: BuilderCanva
       const elementsLayer = new PIXI.Container()
       viewport.addChild(elementsLayer)
       elementsLayerRef.current = elementsLayer
+      // The saved elements usually arrive while PixiJS is still starting.
+      renderElements(elementsLayer, useBuilderStore.getState().placedElements)
 
       // Ghost preview (updated on pointermove)
       const ghost = new PIXI.Graphics()

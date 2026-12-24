@@ -1,6 +1,15 @@
-import { CreateSpaceInput, MapElementInput } from '@metaspace/shared'
-import { Prisma } from '@prisma/client'
+import { CreateSpaceInput, MapElement, MapElementInput } from '@metaspace/shared'
+import { MapElement as MapElementRow, Prisma } from '@prisma/client'
 import { prisma } from '../db.js'
+
+/** The database stores missing metadata as null. Clients expect it to be left out. */
+export function toMapElement({ metadata, ...element }: MapElementRow): MapElement {
+  return {
+    ...element,
+    type: element.type as MapElement['type'],
+    ...(metadata !== null && { metadata: metadata as Record<string, unknown> }),
+  }
+}
 
 function slugify(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -31,10 +40,11 @@ export async function listSpaces(userId: string) {
 }
 
 export async function getSpaceBySlug(slug: string) {
-  return prisma.space.findUnique({
+  const space = await prisma.space.findUnique({
     where: { slug },
     include: { elements: true },
   })
+  return space && { ...space, elements: space.elements.map(toMapElement) }
 }
 
 export async function deleteSpace(id: string, userId: string) {
@@ -57,9 +67,9 @@ export async function saveElements(spaceId: string, userId: string, elements: Ma
     }),
     prisma.mapElement.findMany({ where: { spaceId } }),
   ])
-  return saved
+  return saved.map(toMapElement)
 }
 
 export async function getElements(spaceId: string) {
-  return prisma.mapElement.findMany({ where: { spaceId } })
+  return (await prisma.mapElement.findMany({ where: { spaceId } })).map(toMapElement)
 }

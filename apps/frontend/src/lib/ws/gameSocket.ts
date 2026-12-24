@@ -40,7 +40,8 @@ class GameSocket {
       let msg: ServerMessage
       try {
         msg = ServerMessageSchema.parse(JSON.parse(event.data as string))
-      } catch {
+      } catch (error) {
+        console.error('Ignored a message that does not match the shared schema', error)
         return
       }
       this.handlers.get(msg.type)?.forEach(h => h(msg))

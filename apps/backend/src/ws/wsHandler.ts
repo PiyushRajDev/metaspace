@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import { ClientMessage, ClientMessageSchema, MapElement, Player } from '@metaspace/shared'
 import { config } from '../config.js'
 import { prisma } from '../db.js'
+import { toMapElement } from '../services/spaces.service.js'
 import { roomManager } from './roomManager.js'
 
 // Passability defaults — true means the tile can be walked on
@@ -18,7 +19,7 @@ const PASSABLE_DEFAULTS: Record<string, boolean> = {
 }
 
 function isPassable(el: MapElement): boolean {
-  const meta = el.metadata as Record<string, unknown> | null
+  const meta = el.metadata
   if (meta && 'passable' in meta) return Boolean(meta.passable)
   return PASSABLE_DEFAULTS[el.type] ?? true
 }
@@ -92,7 +93,7 @@ export function createWsServer(server: http.Server): WebSocketServer {
       }
 
       const spaceId = space.id
-      const elements = space.elements as unknown as MapElement[]
+      const elements = space.elements.map(toMapElement)
       const spawn = findSpawnTile(space.width, space.height, elements)
       const player: Player = {
         userId,
